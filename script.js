@@ -9,8 +9,10 @@ const API = "https://script.google.com/macros/s/AKfycbw2GcSAHN7M24g0Pr2NDh-ODUYH
 const form = document.getElementById("review-form");
 const submitButton = document.getElementById("submit-button");
 const message = document.getElementById("message");
-const reviewsBox = document.getElementById("reviews");
+const reviewsBox = document.getElementById("review-list");
 const summary = document.getElementById("summary");
+const ratingFilter = document.getElementById("rating-filter");
+let allReviews = [];
 
 
 // ---------------------------------------------------------------
@@ -58,31 +60,48 @@ async function loadReviews() {
 // ---------------------------------------------------------------
 
 function showReviews(reviews) {
-  if (reviews.length === 0) {
+  allReviews = reviews;
+  renderReviews();
+}
+
+function renderReviews() {
+  const selectedRating = ratingFilter.value;
+  const visibleReviews = selectedRating === "all"
+    ? allReviews
+    : allReviews.filter(function (review) {
+      return Number(review.rating) === Number(selectedRating);
+    });
+
+  if (visibleReviews.length === 0) {
     summary.textContent = "";
-    reviewsBox.innerHTML = "No reviews yet. Be the first to leave one!";
+    reviewsBox.textContent = allReviews.length === 0
+      ? "No reviews yet. Be the first to leave one!"
+      : "No reviews match this rating.";
     return;
   }
 
   let total = 0;
-  reviews.forEach(function (review) {
-    total = total + review.rating;
+  visibleReviews.forEach(function (review) {
+    total += Number(review.rating);
   });
 
-  const average = (total / reviews.length).toFixed(1);
-  summary.textContent = average + " out of 5 | " + "Out of " + reviews.length + " reviews";
+  const average = (total / visibleReviews.length).toFixed(1);
+  summary.textContent = average + " out of 5 | Showing " + visibleReviews.length +
+    (visibleReviews.length === 1 ? " review" : " reviews") +
+    (visibleReviews.length === allReviews.length ? "" : " of " + allReviews.length);
 
-let html = "";
-reviews.forEach(function (review) {
-  html += `
-    <article class="review">
-      <h3> ${clean(review.name)}</h3>
-      <span class="stars" aria-label="${review.rating} out of 5 stars">
-        ${stars(review.rating)}</span>
-      <p> ${clean(review.comment)} </p>
-      <p class="date"> ${clean(review.date)} </p>
-    </article>`;
-});
+  let html = "";
+  visibleReviews.forEach(function (review) {
+    html += `
+      <article class="review">
+        <h3>${clean(review.name)}</h3>
+        <span class="stars" aria-label="${Number(review.rating)} out of 5 stars">
+          ${stars(review.rating)}</span>
+        ${review.order ? `<p class="order">Ordered: ${clean(review.order)}</p>` : ""}
+        <p>${clean(review.comment)}</p>
+        <p class="date">${clean(review.date)}</p>
+      </article>`;
+  });
 
   reviewsBox.innerHTML = html;
 }
@@ -129,6 +148,7 @@ async function postReview(event) {
   const review = {
     name: document.getElementById("name").value.trim(),
     rating: document.getElementById("rating").value,
+    order: document.getElementById("order").value.trim(),
     comment: document.getElementById("comment").value.trim(),
   };
 
@@ -164,3 +184,4 @@ async function postReview(event) {
 // ---------------------------------------------------------------
 startReviews();
 form.addEventListener("submit", postReview);
+ratingFilter.addEventListener("change", renderReviews);

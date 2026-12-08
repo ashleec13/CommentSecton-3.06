@@ -25,7 +25,8 @@ function doGet() {
       date: rows[r][0],
       name: rows[r][1],
       rating: Number(rows[r][2]),
-      comment: rows[r][3]
+      comment: rows[r][3],
+      order: rows[r][4] || ""
     });
   }
 
@@ -38,7 +39,7 @@ function doGet() {
 // Google runs doPost() when a page sends data (a POST request).
 function doPost(e) {
   // The text your page sent, turned back into an object:
-  // { name: "Ana", rating: 5, comment: "Best scones in town!" }
+  // { name: "Ana", rating: 5, comment: "Lovely visit!", order: "Rose latte" }
   const review = JSON.parse(e.postData.contents);
 
   // Don't trust the page: check the review here too.
@@ -48,9 +49,15 @@ function doPost(e) {
   }
 
   const sheet = SpreadsheetApp.getActive().getSheets()[0];
+  const order = String(review.order || "").trim();
 
-  // One new row: Date | Name | Rating | Comment
-  sheet.appendRow([new Date(), review.name, rating, review.comment]);
+  // Keep the new field's header in column E when the copied sheet is prepared.
+  if (sheet.getRange(1, 5).getValue() === "") {
+    sheet.getRange(1, 5).setValue("What did you order?");
+  }
+
+  // One new row: Date | Name | Rating | Comment | What did you order?
+  sheet.appendRow([new Date(), review.name, rating, review.comment, order]);
 
   return sendJSON({ result: "success" });
 }
